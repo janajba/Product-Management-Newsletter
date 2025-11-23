@@ -1,0 +1,225 @@
+{
+  "name": "Product Management newsletter generator",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                6
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e1129432-76a9-4eac-9a47-eab49ab32064",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "resource": "folder",
+        "operation": "get",
+        "folderId": {
+          "__rl": true,
+          "value": "AQMkADAwATZiZmYAZC05Y2FmLTA2ODQtMDACLTAwCgAuAAADw2XSHm960EKprxsVT876LAEAZbMwQC3NjEqNqxyWzUXBJQAIyg6IkAAAAA==",
+          "mode": "list",
+          "cachedResultName": "Product Management News",
+          "cachedResultUrl": "https://outlook.office365.com/mail/AQMkADAwATZiZmYAZC05Y2FmLTA2ODQtMDACLTAwCgAuAAADw2XSHm960EKprxsVT876LAEAZbMwQC3NjEqNqxyWzUXBJQAIyg6IkAAAAA%3D%3D"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "b8cdf6b2-e60c-4646-855e-5ca53e6930be",
+      "name": "Get a folder",
+      "webhookId": "389b6c0c-1551-4d9c-bc88-3b3796b14900",
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "jYQuh5eLyEPjCzUm",
+          "name": "Microsoft Outlook account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "folderMessage",
+        "folderId": {
+          "__rl": true,
+          "value": "AQMkADAwATZiZmYAZC05Y2FmLTA2ODQtMDACLTAwCgAuAAADw2XSHm960EKprxsVT876LAEAZbMwQC3NjEqNqxyWzUXBJQAIyg6IkAAAAA==",
+          "mode": "list",
+          "cachedResultName": "Product Management News",
+          "cachedResultUrl": "https://outlook.office365.com/mail/AQMkADAwATZiZmYAZC05Y2FmLTA2ODQtMDACLTAwCgAuAAADw2XSHm960EKprxsVT876LAEAZbMwQC3NjEqNqxyWzUXBJQAIyg6IkAAAAA%3D%3D"
+        },
+        "limit": 5,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "47e6327d-6f05-4ed3-988f-282aa303b737",
+      "name": "Get many folder messages",
+      "webhookId": "196e8338-e786-4ead-9408-1935ae2cfab3",
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "jYQuh5eLyEPjCzUm",
+          "name": "Microsoft Outlook account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Collect the text of each message\nconst messages = items.map(i => {\n  const body = i.json.body?.content || \"\";\n  const subject = i.json.subject || \"\";\n  return `**${subject}**\\n${body}`;\n});\n\n// Join into one digest with separators\nconst combined = messages.join(\"\\n\\n---\\n\\n\");\n\n// Output ONE item\nreturn [\n  {\n    json: {\n      inputDigest: combined\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "cfe0047d-223d-4e51-b9a1-72086f4dbf6a",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=[\n  {\n    \"role\": \"user\",\n    \"content\": \"Summarize the following Product Management newsletters into a clear, concise weekly digest suitable for a 5–10 minute read. Prioritize key insights, actionable lessons, and trends. Do NOT rewrite marketing language or hype; keep it objective and helpful. Structure the summary with short sections and bullet points. Here are the emails:\\n\\n{{ $json.inputDigest }}\"\n  }\n]\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2,
+      "position": [
+        832,
+        0
+      ],
+      "id": "f2c2088e-4f55-4bfe-ba67-e6e9e86db091",
+      "name": "Message a model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "vPPhT6ywOd1JKYw4",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toRecipients": "jana.baumgartner@insead.edu",
+        "subject": "Your weekly product digest",
+        "bodyContent": "={{ $json.output[0].content[0].text }}\n\n\n\n\n\n\n\n\n",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        0
+      ],
+      "id": "db85cc9e-77cc-49fa-b4f7-80286122e98f",
+      "name": "Send a message",
+      "webhookId": "a400abfa-84b8-46bc-aace-8eb3db2ec401",
+      "alwaysOutputData": true,
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "jYQuh5eLyEPjCzUm",
+          "name": "Microsoft Outlook account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get a folder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a folder": {
+      "main": [
+        [
+          {
+            "node": "Get many folder messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many folder messages": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "425b1b36-d373-4927-bdac-22d81fc0fa96",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7a8504d699aafb394f4f03a0ed54f6cd9d4376fb279aa4831ddd2d814c83f134"
+  },
+  "id": "47IeeNvqR7wnhuf7",
+  "tags": []
+}
